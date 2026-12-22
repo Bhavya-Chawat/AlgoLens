@@ -1,7 +1,7 @@
 const path = require('path');
 
-// quiet: dotenv v17 otherwise prints an "injecting env" banner on every start
-require('dotenv').config({ path: path.join(__dirname, '.env'), quiet: true });
+const envFile = path.join(__dirname, '.env');
+if (require('node:fs').existsSync(envFile)) process.loadEnvFile(envFile);
 
 const list = (value, fallback) =>
   value ? value.split(',').map((s) => s.trim()).filter(Boolean) : fallback;

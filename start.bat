@@ -2,29 +2,35 @@
 setlocal
 cd /d "%~dp0"
 
-where node >nul 2>nul
+node -e "const [major,minor]=process.versions.node.split('.').map(Number);process.exit(major>22 || (major===22 && minor>=13) ? 0 : 1)"
 if errorlevel 1 (
-    echo Node.js 20 or newer is required: https://nodejs.org
+    echo Install Node.js 22.13 or newer from https://nodejs.org
     pause
     exit /b 1
 )
 
-echo Freeing ports 3000, 5173 and 5174 if a previous AlgoLens is still listening...
-for %%P in (3000 5173 5174) do (
-    for /f "tokens=5" %%T in ('netstat -a -n -o ^| findstr /R /C:":%%P .*LISTENING"') do taskkill /F /PID %%T >nul 2>nul
+for %%P in (3000 5173) do (
+    netstat -ano | findstr /R /C:":%%P .*LISTENING" >nul
+    if not errorlevel 1 (
+        echo Port %%P is in use. Close the previous server before starting AlgoLens.
+        pause
+        exit /b 1
+    )
 )
 
-:: Dependencies (the frontend's install also copies the Python runtime next to the app)
-if not exist "backend\node_modules\" (
-    echo [Backend] Installing dependencies...
-    pushd backend
-    call npm install
-    popd
-)
-if not exist "frontend\node_modules\" (
-    echo [Frontend] Installing dependencies...
-    pushd frontend
-    call npm install
+for %%D in (backend frontend) do (
+    pushd %%D
+    call npm ls --depth=0 >nul 2>nul
+    if errorlevel 1 (
+        echo Installing %%D dependencies...
+        call npm ci --no-audit --no-fund
+        if errorlevel 1 (
+            popd
+            echo Installation failed. Check npm registry access and retry.
+            pause
+            exit /b 1
+        )
+    )
     popd
 )
 
