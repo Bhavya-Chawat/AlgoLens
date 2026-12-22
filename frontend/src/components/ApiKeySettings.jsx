@@ -1,3 +1,4 @@
+import { KeyRound } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { apiJson, getGroqKey, setGroqKey } from '../api/client';
@@ -10,8 +11,9 @@ const GROQ_KEYS_URL = 'https://console.groq.com/keys';
 export default function ApiKeySettings() {
   const { state, update } = useApp();
   const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState(getGroqKey());
+  const [draft, setDraft] = useState(getGroqKey);
   const [check, setCheck] = useState({ status: 'idle', text: '' }); // idle | busy | ok | bad
+  const revision = useRef(0);
   const ref = useRef(null);
 
   useEffect(() => {
@@ -28,19 +30,23 @@ export default function ApiKeySettings() {
   };
 
   const verify = async () => {
+    const request = ++revision.current;
     const key = draft.trim();
     if (!key) return setCheck({ status: 'bad', text: 'Paste a key first.' });
     setCheck({ status: 'busy', text: 'Checking…' });
     try {
       const info = await apiJson('/ai/validate', { body: {}, groqKey: key });
+      if (revision.current !== request) return;
       save(key);
       setCheck({ status: 'ok', text: `Key works. Using ${info.model}.` });
     } catch (err) {
+      if (revision.current !== request) return;
       setCheck({ status: 'bad', text: err.message });
     }
   };
 
   const clear = () => {
+    revision.current++;
     setDraft('');
     save('');
     setCheck({ status: 'idle', text: '' });
@@ -49,7 +55,7 @@ export default function ApiKeySettings() {
   const color = { ok: '#2E8B57', bad: '#C05540', busy: 'var(--text-muted)', idle: 'var(--text-muted)' }[check.status];
 
   return (
-    <div ref={ref} style={{ position: 'relative' }}>
+    <div ref={ref}>
       <button
         onClick={() => setOpen((o) => !o)}
         title={state.hasApiKey ? 'Groq key set (AI hints)' : 'Add a Groq key for AI hints'}
@@ -63,26 +69,26 @@ export default function ApiKeySettings() {
           fontSize: 'var(--text-body)', fontFamily: 'var(--font-sans)', cursor: 'pointer',
         }}
       >
-        <span style={{ fontSize: 12 }}>🔑</span>
+        <KeyRound size={15} />
         <span className="hide-on-tablet" style={{ fontWeight: 500 }}>{state.hasApiKey ? 'AI key set' : 'AI key'}</span>
       </button>
 
       {open && (
         <div style={{
-          position: 'absolute', top: 'calc(100% + 8px)', right: 0, width: 340, padding: 16,
+          position: 'absolute', top: 'calc(100% + 8px)', right: 12, width: 'min(340px, 94vw)', padding: 16,
           background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)',
           boxShadow: 'var(--shadow-panel)', zIndex: 200,
         }}>
           <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 6 }}>Groq API key (optional)</div>
           <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 10, lineHeight: 1.5 }}>
-            Tracing runs locally and never needs a key. A key only enables AI hints. It is free:{' '}
+            Tracing runs locally and never needs a key. For hints and explanations,{' '}
             <a href={GROQ_KEYS_URL} target="_blank" rel="noreferrer" style={{ color: 'var(--accent-sage)' }}>get one at console.groq.com</a>.
-            It is stored on this device only.
+            This browser remembers the key. AI requests send relevant code and trace data to Groq through the backend.
           </div>
           <input
-            type="password"
+            type="password" aria-label="Groq API key"
             value={draft}
-            onChange={(e) => { setDraft(e.target.value); setCheck({ status: 'idle', text: '' }); }}
+            onChange={(e) => { revision.current++; setDraft(e.target.value); setCheck({ status: 'idle', text: '' }); }}
             placeholder="gsk_..."
             autoComplete="off"
             style={{

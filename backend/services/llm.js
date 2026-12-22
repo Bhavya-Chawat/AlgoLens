@@ -65,13 +65,20 @@ function resolveKey(req) {
 }
 
 async function groqFetch(path, key, init = {}) {
+  const deadline = AbortSignal.timeout(path === '/models' ? 10000 : 60000);
   const res = await fetch(`${config.groq.baseUrl}${path}`, {
     ...init,
+    signal: init.signal ? AbortSignal.any([init.signal, deadline]) : deadline,
+    redirect: 'error',
     headers: {
       Authorization: `Bearer ${key}`,
       'Content-Type': 'application/json',
       ...(init.headers || {}),
     },
+  }).catch((err) => {
+    if (init.signal?.aborted) throw err;
+    if (deadline.aborted) throw new LLMError('timeout', 'Groq timed out. Try again.', 504);
+    throw new LLMError('offline', 'Cannot reach Groq. Check your connection.', 502);
   });
   if (res.ok) return res;
 
@@ -107,6 +114,8 @@ async function discover(key, { force = false } = {}) {
   if (!model) throw new LLMError('no_model', 'Your Groq account has no usable chat model.', 502);
 
   const entry = { at: Date.now(), models: models.map((m) => m.id), model };
+  modelCache.delete(id);
+  if (modelCache.size >= 256) modelCache.delete(modelCache.keys().next().value);
   modelCache.set(id, entry);
   return entry;
 }

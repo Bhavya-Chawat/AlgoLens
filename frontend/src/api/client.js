@@ -36,7 +36,8 @@ export function setGroqKey(key) {
 /** Returns the raw Response (so callers can stream). Throws ApiError for any non-2xx. */
 export async function apiFetch(path, { method = 'POST', body, signal, groqKey } = {}) {
   const headers = { 'Content-Type': 'application/json' };
-  const key = groqKey ?? getGroqKey();
+  const usesAI = ['/hint', '/ai/story', '/ai/validate'].includes(path);
+  const key = usesAI && (groqKey ?? getGroqKey());
   if (key) headers['X-Groq-Key'] = key;
   const token = typeof window !== 'undefined' ? window.algolens?.token : '';
   if (token) headers['X-AlgoLens-Token'] = token;
@@ -45,6 +46,7 @@ export async function apiFetch(path, { method = 'POST', body, signal, groqKey } 
   try {
     res = await fetch(`/api${path}`, {
       method,
+      redirect: 'error',
       headers,
       signal,
       body: body === undefined ? undefined : JSON.stringify(body),

@@ -32,7 +32,7 @@ router.post('/', async (req, res) => {
     const upstream = await llm.chat({
       key: llm.resolveKey(req),
       messages: req.body.messages,
-      maxTokens: 500,
+      maxTokens: 320,
       stream: true,
       signal: controller.signal,
     });

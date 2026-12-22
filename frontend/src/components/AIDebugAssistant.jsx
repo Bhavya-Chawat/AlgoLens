@@ -77,7 +77,7 @@ export default function AIDebugAssistant({ isOpen, onClose }) {
     try {
       const testInput = JSON.stringify(argsFromInputs(state.customInputs));
       const summary = summarizeTrace(executionTrace, state.lastExecutedCode, testInput, detectedBugs, state.leetcodeProblem, {
-        language: state.language,
+        language: state.traceMeta?.language || state.language,
         result: state.executionResult,
       });
       const userPrompt = buildPrompt(summary);
@@ -302,7 +302,7 @@ export default function AIDebugAssistant({ isOpen, onClose }) {
                 <div style={{ textAlign: 'center', color: 'var(--text-muted)', fontSize: 12 }}>
                   Analyze your execution to get AI insights without giving away the answer.
                   <div style={{ marginTop: 8, fontSize: 11 }}>
-                    Optional: nothing is sent until you press Get Hint, and then only your code with a short summary of the run (a few hundred tokens).
+                    Optional: nothing is sent until you press Get Hint, and then a capped excerpt of your code, inputs, problem and trace summary.
                   </div>
                 </div>
               </div>
