@@ -16,7 +16,10 @@ export function useTraceEngine() {
   const busy = useRef(false);
   const mounted = useRef(true);
 
-  useEffect(() => () => { mounted.current = false; }, []);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
   const safe = (fn) => { if (mounted.current) fn(); };
 
   const prepare = useCallback(async (language) => {

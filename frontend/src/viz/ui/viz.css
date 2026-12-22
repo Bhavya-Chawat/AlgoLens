@@ -172,11 +172,11 @@ section.vz-card { resize: both; }
 .vz-cell.in-window { background: var(--vz-point-bg); border-color: var(--vz-point); }
 .vz-cell.read { border-color: var(--vz-read); background: var(--vz-read-bg); }
 .vz-cell.write { border-color: var(--vz-write); background: var(--vz-write-bg); }
-.vz-cell.changed { border-color: var(--vz-write); background: var(--vz-write-bg); animation: vz-flash 700ms ease-out; }
+.vz-cell.changed { border-color: var(--vz-write); background: var(--vz-write-bg); animation: vz-flash var(--step-time, 240ms) ease-out; }
 .vz-cell.done { border-color: var(--vz-done); background: var(--vz-done-bg); }
 .vz-cell.front { border-color: var(--vz-front); background: var(--vz-front-bg); }
 .vz-cell.point { border-color: var(--vz-point); background: var(--vz-point-bg); box-shadow: 0 0 0 2px var(--vz-point-bg); }
-.vz-cell.pop { animation: vz-pop 320ms var(--vz-ease); }
+.vz-cell.pop { animation: vz-pop var(--step-time, 240ms) var(--vz-ease); }
 .vz-idx { font-family: var(--vz-mono); font-size: 10px; color: var(--vz-ink-3); line-height: 1; }
 .vz-ptrs { display: flex; flex-direction: column; align-items: center; min-height: 6px; gap: 1px; }
 .vz-ptr {
@@ -191,7 +191,7 @@ section.vz-card { resize: both; }
 /* ── svg shared ──────────────────────────────────────────── */
 .vz-svg { width: 100%; height: auto; display: block; overflow: visible; }
 .vz-svg text { font-family: var(--vz-mono); }
-.vz-node { transition: transform 380ms var(--vz-ease); }
+.vz-node { transition: transform var(--step-time, 240ms) var(--vz-ease); }
 .vz-node circle, .vz-node rect { transition: fill 220ms, stroke 220ms, stroke-width 220ms; }
 .vz-edge { transition: stroke 220ms, stroke-width 220ms, opacity 220ms; }
 
@@ -326,3 +326,22 @@ section.vz-card { resize: both; }
 .vz-pill button:disabled { opacity: 0.35; cursor: not-allowed; }
 .vz-pill-n { font-family: var(--vz-mono); font-size: 11px; color: var(--vz-ink-3); }
 .vz-pill-text { font-family: var(--vz-mono); font-size: 12.5px; font-weight: 600; color: var(--vz-ink); max-width: 460px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.vz-guide {
+  display:flex; align-items:center; gap:12px; padding:12px 16px; flex:none; position:relative;
+  color:var(--vz-ink); background:linear-gradient(100deg,var(--vz-read-bg),var(--vz-surface));
+  font:500 13px/1.5 var(--vz-sans);
+}
+.vz-guide b,.vz-guide small {font:600 11px var(--vz-mono); white-space:nowrap; color:var(--vz-read)}
+.vz-guide small {color:var(--vz-ink-2)}
+.vz-guide span {flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vz-guide i {position:absolute;inset:auto 0 0;height:2px;transform-origin:left;background:linear-gradient(90deg,var(--vz-read),var(--vz-front));transition:transform var(--step-time) linear}
+.vz .vz-now {flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;background:var(--vz-surface);backdrop-filter:none;white-space:nowrap}
+.vz-now>* {flex-shrink:0}
+.vz-now .vz-zoom {position:sticky;right:0;background:var(--vz-surface)}
+.vz-now .vz-now-code {min-width:80px;flex-shrink:1}
+.vz-scroll {scrollbar-gutter:stable;overflow-anchor:none}
+.vz-cell,.vz-edge,.vz-node circle,.vz-node rect {transition-duration:var(--step-time, 190ms)}
+@media (prefers-reduced-motion: reduce) {
+  .vz *, .vz *::before,.vz *::after {transition:none !important;animation:none !important}
+}

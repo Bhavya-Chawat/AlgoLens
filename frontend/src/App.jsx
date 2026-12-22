@@ -1,4 +1,4 @@
-import { AppProvider, useApp } from './context/AppContext';
+import { AppProvider, ViewScope, useApp } from './context/AppContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import EditorView from './views/EditorView';
 import VisualizerView from './views/VisualizerView';
@@ -27,7 +27,10 @@ function AuthLayer() {
 // is always preserved and there's no remount jank.
 // ============================================================
 function ViewSwitcher() {
-  const { state } = useApp();
+  const { config, user, dialog, historyOpen } = useAuth();
+  const blocked = Boolean(dialog || historyOpen || (config.requireLogin && !user));
+  const app = useApp();
+  const { state } = app;
   const isEditor = state.view === 'editor';
 
   const baseStyle = {
@@ -39,25 +42,25 @@ function ViewSwitcher() {
   return (
     <div style={{ position: 'relative', width: '100%', height: '100%' }}>
       {/* Editor View */}
-      <div style={{
+      <div aria-hidden={!isEditor} inert={blocked || !isEditor} style={{
         ...baseStyle,
         opacity: isEditor ? 1 : 0,
         transform: isEditor ? 'scale(1)' : 'scale(0.99)',
         pointerEvents: isEditor ? 'auto' : 'none',
         zIndex: isEditor ? 1 : 0,
       }}>
-        <EditorView />
+        <ViewScope value={app} visible={isEditor}><EditorView /></ViewScope>
       </div>
 
       {/* Visualizer View */}
-      <div style={{
+      <div aria-hidden={isEditor} inert={blocked || isEditor} style={{
         ...baseStyle,
         opacity: isEditor ? 0 : 1,
         transform: isEditor ? 'scale(1.005)' : 'scale(1)',
         pointerEvents: isEditor ? 'none' : 'auto',
         zIndex: isEditor ? 0 : 1,
       }}>
-        <VisualizerView />
+        <ViewScope value={app} visible={!isEditor}><VisualizerView /></ViewScope>
       </div>
 
       {/* Modals */}

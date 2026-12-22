@@ -88,7 +88,7 @@ function Bars({ data, language }) {
   const H = 150;
   const barW = Math.max(14, Math.min(46, Math.floor(620 / Math.max(1, items.length))));
   return (
-    <div className="vz-cells" style={{ gap: 6, alignItems: 'flex-end' }} role="list" aria-label={`${data.name} bars`}>
+    <div className="vz-cells" style={{ gap: 6, alignItems: 'flex-start' }} role="list" aria-label={`${data.name} bars`}>
       {nums.map((n, i) => {
         const h = inf[i] ? H : Math.max(6, Math.round((Math.abs(n) / max) * H));
         const isSwap = swapped?.includes(i);
@@ -100,11 +100,11 @@ function Bars({ data, language }) {
         else if (bounds && bounds.kind === 'range' && (i < Math.min(bounds.lo, bounds.hi) || i > Math.max(bounds.lo, bounds.hi))) { fill = 'var(--vz-surface-2)'; }
         return (
           <div key={i} className="vz-cellwrap" style={{ width: barW }} role="listitem">
-            <span className="vz-idx" style={{ color: 'var(--vz-ink-2)', fontWeight: 600, fontSize: 11 }}>{fmtCell(items[i], language, 5, mixed)}</span>
+            <span className="vz-idx" style={{ color: 'var(--vz-ink-2)', fontWeight: 600, fontSize: 11, transform: 'translateY(' + (H - h) + 'px)', transition: 'transform var(--step-time) var(--vz-ease)' }}>{fmtCell(items[i], language, 5, mixed)}</span>
             <div
               style={{
-                width: '100%', height: h, borderRadius: '6px 6px 2px 2px', background: fill, border: `1.5px solid ${color}`,
-                transition: 'height 320ms cubic-bezier(.22,1,.36,1), background 200ms, border-color 200ms',
+                width: '100%', height: H, transformOrigin: 'bottom', transform: 'scaleY(' + h / H + ')', borderRadius: '6px 6px 2px 2px', background: fill, border: `1.5px solid ${color}`,
+                transition: 'transform var(--step-time) var(--vz-ease), background-color var(--step-time), border-color var(--step-time)',
               }}
               title={`${data.name}[${i}] = ${fmtFull(items[i], language)}`}
             />

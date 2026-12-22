@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { memo, createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useTraceEngine } from '../engine/useTraceEngine';
 import { getGroqKey } from '../api/client';
 import { buildOutline, planVisible, stepFrame, foldsToReveal } from '../core/beats';
@@ -7,6 +7,12 @@ import { buildOutline, planVisible, stepFrame, foldsToReveal } from '../core/bea
 // CONTEXT SHAPE
 // ============================================================
 const AppContext = createContext(null);
+
+// Keep local view state, but isolate hidden consumers from playback and typing updates.
+export const ViewScope = memo(function ViewScope({ value, children }) {
+  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
+}, (prev, next) => !prev.visible && !next.visible);
+
 
 const savedCodeByLang = (() => {
   try {
@@ -94,6 +100,7 @@ export function AppProvider({ children }) {
       if (patch.executionTrace !== undefined && patch.expandedFolds === undefined) {
         patch = { ...patch, expandedFolds: [] };
       }
+      if (patch.view === 'editor') patch = { ...patch, isPlaying: false };
       return { ...prev, ...patch };
     });
   }, []);

@@ -324,12 +324,6 @@ function LeftPanel({ activeLine }) {
               </span>
             )}
             <span style={{ fontSize: 11, color: 'var(--text-muted)', flex: 1 }}>{activeLine >= 0 ? 'about to run' : 'not started'}</span>
-            <button
-              onClick={() => update({ view: 'editor' })}
-              style={{ padding: '4px 10px', background: 'var(--bg-canvas)', color: 'var(--text-primary)', border: '1px solid var(--border)', borderRadius: 7, fontSize: 11, fontWeight: 600, cursor: 'pointer' }}
-            >
-              ← Editor
-            </button>
           </div>
           <div style={{ flex: 1, minHeight: 160, padding: 12 }}>
             <CodeEditor mode="readonly" code={executed} activeLineIndex={activeLine} bugLines={bugLines} />
@@ -360,7 +354,7 @@ function LeftPanel({ activeLine }) {
 // RESIZABLE BOTTOM PANEL (Timeline)
 // ============================================================
 function ResizableBottomPanel({ isOpen, onToggle, children }) {
-  const [height, setHeight] = useState(140);
+  const [height, setHeight] = useState(170);
 
   const startDrag = (e) => {
     e.preventDefault();
@@ -439,19 +433,21 @@ function usePlayEngine() {
   const lastTickRef = useRef(null);
 
   useEffect(() => {
-    if (!isPlaying || total === 0) {
+    if (state.view !== 'visualizer' || !isPlaying || total === 0) {
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
       return;
     }
 
-    const msPerFrame = 200 / playbackSpeed;
+    const msPerFrame = 360 / playbackSpeed;
+    const resetClock = () => { lastTickRef.current = null; };
+    document.addEventListener('visibilitychange', resetClock);
 
     const tick = (now) => {
       if (!lastTickRef.current) lastTickRef.current = now;
       const elapsed = now - lastTickRef.current;
 
       if (elapsed >= msPerFrame) {
-        lastTickRef.current = now;
+        lastTickRef.current = now - Math.min(elapsed - msPerFrame, msPerFrame / 4);
         advance(); // next beat (a folded run counts as one); stops by itself at the end
       }
 
@@ -461,9 +457,10 @@ function usePlayEngine() {
     rafRef.current = requestAnimationFrame(tick);
     return () => {
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      document.removeEventListener('visibilitychange', resetClock);
       lastTickRef.current = null;
     };
-  }, [isPlaying, playbackSpeed, total, advance]);
+  }, [state.view, isPlaying, playbackSpeed, total, advance]);
 }
 
 // ============================================================
@@ -479,6 +476,7 @@ function useKeyboardShortcuts() {
     if (state.view !== 'visualizer') return;
 
     const handleKeyDown = (e) => {
+      if (document.querySelector('[aria-modal="true"]') || e.target.isContentEditable || e.target.closest('button,select')) return;
       // Don't trigger if user is typing in an input or textarea
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
         // Allow escape to blur

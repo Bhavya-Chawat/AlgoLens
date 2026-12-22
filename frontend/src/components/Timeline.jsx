@@ -75,12 +75,7 @@ function Track({ items, frames, current, width, onPick, onHover }) {
     });
     ctx.globalAlpha = 1;
 
-    if (n > 0) {
-      const x = current * slot + slot / 2;
-      ctx.fillStyle = cssVar('--accent-sage', '#8FAF9D');
-      ctx.fillRect(x - 1, 0, 2, STRIP_HEIGHT);
-    }
-  }, [items, frames, current, width]);
+  }, [items, frames, width]);
 
   const indexAt = useCallback((e) => {
     const rect = canvasRef.current.getBoundingClientRect();
@@ -88,25 +83,28 @@ function Track({ items, frames, current, width, onPick, onHover }) {
     return Math.min(items.length - 1, Math.floor((x / rect.width) * items.length));
   }, [items.length]);
 
-  const onDown = (e) => {
-    onPick(indexAt(e));
-    const move = (ev) => onPick(indexAt(ev));
-    const up = () => {
-      document.removeEventListener('mousemove', move);
-      document.removeEventListener('mouseup', up);
-    };
-    document.addEventListener('mousemove', move);
-    document.addEventListener('mouseup', up);
-  };
-
   return (
+    <>
     <canvas
       ref={canvasRef}
-      onMouseDown={onDown}
+      onPointerDown={(e) => {
+        if (!e.isPrimary || e.button !== 0) return;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        onPick(indexAt(e));
+      }}
+      onPointerMove={(e) => {
+        if (e.currentTarget.hasPointerCapture(e.pointerId)) onPick(indexAt(e));
+      }}
       onMouseMove={(e) => onHover({ index: indexAt(e), x: e.clientX - canvasRef.current.getBoundingClientRect().left })}
       onMouseLeave={() => onHover(null)}
-      style={{ width, height: STRIP_HEIGHT, display: 'block', cursor: 'pointer' }}
+      style={{ width, height: STRIP_HEIGHT, display: 'block', cursor: 'pointer', touchAction: 'pan-y' }}
     />
+    {items.length > 0 && <div aria-hidden="true" style={{
+      position: 'absolute', top: 0, left: 0, width: 2, height: STRIP_HEIGHT,
+      pointerEvents: 'none', background: 'var(--accent-sage)',
+      transform: 'translateX(' + ((current + 0.5) * width / items.length - 1) + 'px)',
+    }} />}
+    </>
   );
 }
 
@@ -119,12 +117,13 @@ const Timeline = React.memo(function Timeline({ trace }) {
   const frames = trace || state.executionTrace;
 
   // Diff panes show every frame; the main timeline shows the Beats plan.
-  const frameItems = useMemo(() => frames.map((_, index) => ({ type: 'frame', index })), [frames]);
+  const frameItems = useMemo(() => isMain ? null : frames.map((_, index) => ({ type: 'frame', index })), [frames, isMain]);
   const items = isMain ? beats.items : frameItems;
 
   const { currentFrame, isPlaying, playbackSpeed, detectedBugs } = state;
   const total = frames.length;
   const current = itemIndexFor(items, currentFrame);
+  const folded = useMemo(() => isMain && items.some((i) => i.type === 'fold'), [items, isMain]);
   const item = items[current];
   const onFold = item?.type === 'fold';
 
@@ -151,9 +150,9 @@ const Timeline = React.memo(function Timeline({ trace }) {
   useEffect(() => {
     if (zoom > 1 && boxRef.current && items.length > 1) {
       const target = (current / (items.length - 1)) * trackWidth - boxWidth / 2;
-      boxRef.current.scrollTo({ left: target, behavior: isPlaying ? 'smooth' : 'auto' });
+      boxRef.current.scrollTo({ left: target, behavior: 'instant' });
     }
-  }, [current, zoom, isPlaying, items.length, trackWidth, boxWidth]);
+  }, [current, zoom, items.length, trackWidth, boxWidth]);
 
   const pick = useCallback((index) => {
     const it = items[index];
@@ -199,7 +198,7 @@ const Timeline = React.memo(function Timeline({ trace }) {
   };
   const cycleSpeed = () => update({ playbackSpeed: SPEEDS[(SPEEDS.indexOf(playbackSpeed) + 1) % SPEEDS.length] });
 
-  const folded = isMain ? items.some((i) => i.type === 'fold') : false;
+
   const effective = items.length === total ? 'full' : 'overview';
   const hoverItem = hover ? items[hover.index] : null;
   const hoverText = !hoverItem ? '' : hoverItem.type === 'fold'

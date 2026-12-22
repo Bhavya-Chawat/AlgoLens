@@ -1,3 +1,4 @@
+import { stepCue } from '../engine/stepCue.js';
 import React, { useMemo, useCallback, useState } from 'react';
 import { AlertTriangle, ZoomIn, ZoomOut, Maximize } from 'lucide-react';
 import { useApp } from '../context/AppContext';
@@ -25,7 +26,7 @@ function BugBanner({ bugs, currentFrame, onJumpToBug }) {
       <span className="vz-banner-text">{activeBug.description}</span>
       {activeBug.frameId !== currentFrame && (
         <button onClick={() => onJumpToBug(activeBug.frameId)} className="vz-banner-btn">
-          Jump to step {activeBug.frameId + 1}
+          Jump to frame {activeBug.frameId}
         </button>
       )}
     </div>
@@ -143,12 +144,13 @@ const ExecutionCanvas = React.memo(function ExecutionCanvas({
   if (!total || !frame) return <EmptyCanvas />;
 
   const isBugFrame = frame.isBugFrame ?? false;
+  const cue = stepCue(frame, result.panels);
   const diffHot = isDiffMode && currentFrame >= diffFrameIndex;
   return (
     <div
       className="vz-canvas vz"
       data-bug={isBugFrame ? '1' : undefined}
-      style={{ outline: isBugFrame ? '2px solid rgba(224,82,82,0.5)' : diffHot ? '2px solid rgba(224,82,82,0.3)' : 'none', outlineOffset: -2, background: diffHot ? 'rgba(224,82,82,0.03)' : 'transparent' }}
+      style={{ '--step-time': (state.isPlaying ? Math.min(280, 260 / state.playbackSpeed) : 190) + 'ms', outline: isBugFrame ? '2px solid rgba(224,82,82,0.5)' : diffHot ? '2px solid rgba(224,82,82,0.3)' : 'none', outlineOffset: -2, background: diffHot ? 'rgba(224,82,82,0.03)' : 'transparent' }}
     >
       {(detectedBugs.length > 0 || isBugFrame) && (
         <BugBanner
@@ -158,6 +160,12 @@ const ExecutionCanvas = React.memo(function ExecutionCanvas({
         />
       )}
       {!isDiffMode && <StoryBar story={story} model={model} currentFrame={currentFrame} onJump={jumpTo} slug={state.leetcodeProblem?.slug} />}
+      <div className="vz-guide">
+        <b>Frame {currentFrame} / {total - 1}</b>
+        <span title={cue}>{cue}</span>
+        <small>Stack {frame.callStack?.length ?? 0}</small>
+        <i style={{ transform: 'scaleX(' + ((currentFrame + 1) / total) + ')' }} />
+      </div>
       <NowStrip frame={frame} source={lines} result={result} language={language} zoom={zoom} setZoom={setZoom} onResetView={() => setZoom(1)} />
       <div
         className="vz-scroll"
