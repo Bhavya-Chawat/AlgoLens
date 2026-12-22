@@ -25,6 +25,7 @@ function looseToJson(text) {
           i += 1;
         }
       }
+      if (i === text.length) return text;
       i += 1; // closing quote
       // re-quote with double quotes; an escaped single quote needs no escape any more
       out += `"${ch === "'" ? body.replace(/\\'/g, "'").replace(/"/g, '\\"') : body}"`;
@@ -33,11 +34,19 @@ function looseToJson(text) {
       while (i < text.length && /[A-Za-z0-9_]/.test(text[i])) word += text[i++];
       out += LITERAL_WORDS[word] ?? word;
     } else {
+      if (ch === ',') {
+        let next = i + 1;
+        while (next < text.length && /\s/.test(text[next])) next++;
+        if (text[next] === ']' || text[next] === '}') {
+          i = next;
+          continue;
+        }
+      }
       out += ch;
       i += 1;
     }
   }
-  return out.replace(/,\s*([\]}])/g, '$1');
+  return out;
 }
 
 /** "[1, 2]" | "['a', None]" | "hello" -> the value. Anything that is not a literal stays a string. */
@@ -57,11 +66,11 @@ export function parseLooseValue(text) {
 
 /** Function Arguments rows [{key,val}] -> { key: value }. */
 export function argsFromInputs(customInputs = []) {
-  const args = {};
+  const args = new Map();
   for (const { key, val } of customInputs) {
-    if (key && key.trim()) args[key.trim()] = parseLooseValue(val);
+    if (key && key.trim()) args.set(key.trim(), parseLooseValue(val));
   }
-  return args;
+  return Object.fromEntries(args);
 }
 
 /** "Class.method" | "method" -> { className, name } */

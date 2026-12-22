@@ -56,3 +56,9 @@ test('chooseRun: explicit user choices always win', () => {
 test('chooseRun: no functions at all falls back to script', () => {
   assert.deepEqual(chooseRun({ info: { entries: [], scriptLike: false }, args: {}, entryChoice: 'auto' }), { mode: 'script', entry: null });
 });
+
+test('loose literals keep punctuation inside strings and preserve incomplete quotes', () => {
+  assert.deepEqual(parseLooseValue("['x,]', True, None,]"), ['x,]', true, null]);
+  assert.equal(parseLooseValue("'unfinished"), "'unfinished");
+  assert.equal(argsFromInputs([{key: '__proto__', val: '9'}]).__proto__, 9);
+});
