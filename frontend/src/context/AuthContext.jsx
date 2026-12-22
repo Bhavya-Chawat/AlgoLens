@@ -47,7 +47,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   const signOut = useCallback(async () => {
-    try { await authApi.logout(); } catch { /* the cookie is cleared server-side; local state is what matters */ }
+    await authApi.logout();
     setUser(null);
     setHistoryOpen(false);
   }, []);

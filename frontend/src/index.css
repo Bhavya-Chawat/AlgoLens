@@ -14,16 +14,16 @@
 /* ---- CSS CUSTOM PROPERTIES ---- */
 :root {
   /* Light Theme */
-  --bg-page: #F8F9FA;
+  --bg-page: #F4F7FB;
   --bg-card: #FFFFFF;
   --bg-canvas: #F0F4F8;
-  --accent-sage: #6DD3A5;
-  --accent-sage-hover: #5BC293;
+  --accent-sage: #087D69;
+  --accent-sage-hover: #096A5A;
   --accent-terracotta: #FF9B8A;
   --accent-amber: #FFD166;
   --text-primary: #111111;
   --text-secondary: #444444;
-  --text-muted: #888888;
+  --text-muted: #626E7C;
   --border: #E2E8F0;
   --border-hover: #CBD5E1;
 
@@ -82,7 +82,7 @@
   --motion-slow: 400ms ease;
 
   /* Panel Dimensions */
-  --topbar-height: 48px;
+  --topbar-height: 56px;
   --side-panel-width: 280px;
   --bottom-panel-height: 120px;
 
@@ -107,24 +107,24 @@
 
 /* ---- DARK THEME ---- */
 .dark {
-  --bg-page: #121212;
-  --bg-card: #1A1A1A;
-  --bg-canvas: #181818;
+  --bg-page: #0E141D;
+  --bg-card: #171F2C;
+  --bg-canvas: #101824;
   --accent-sage: #5FF2C4;
   --accent-sage-hover: #4ADBA8;
   --accent-terracotta: #FF7F6B;
   --accent-amber: #E7C36A;
   --text-primary: #F0EDE8;
   --text-secondary: #A0A0A0;
-  --text-muted: #555555;
-  --border: #2A2A2A;
+  --text-muted: #A3B0BF;
+  --border: #2B3646;
   --border-hover: #3A3A3A;
   --shadow-subtle: 0 1px 3px rgba(0, 0, 0, 0.30);
   --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.40);
   --shadow-panel: 0 4px 16px rgba(0, 0, 0, 0.50);
 
   /* Visualizer Canvas — Dark */
-  --canvas-bg: #0D0D0D;
+  --canvas-bg: #0B111B;
   --canvas-dot: rgba(255, 255, 255, 0.055);
   --canvas-border: rgba(255, 255, 255, 0.12);
   --canvas-text-primary: #F0EDE8;
@@ -337,4 +337,39 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
     bottom: 0; left: 0; right: 0;
     z-index: 100;
   }
+}
+
+.practice {color:var(--text-secondary);font-size:12px}
+.practice-stats,.practice-week,.practice-tools,.practice-run {display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.practice-stats>div {flex:1 1 90px;padding:14px;background:var(--bg-canvas);border:1px solid var(--border);border-radius:12px}
+.practice strong {display:block;font-size:22px;letter-spacing:-.04em;color:var(--text-primary);font-variant-numeric:tabular-nums}
+.practice-week {align-items:end;padding:12px;background:linear-gradient(110deg,#439f8914,#739bec14);border-radius:12px}
+.practice-week div {flex:1;text-align:center;font-size:11px}
+.practice-week i {display:block;background:var(--accent-sage);border-radius:5px;margin:5px auto;width:70%;max-width:52px}
+.practice button,.practice input {border:1px solid var(--border);border-radius:9px;padding:8px 12px;color:var(--text-primary);background:var(--bg-canvas)}
+.practice button {cursor:pointer}
+.practice input,.practice-run span:first-child {flex:1;min-width:120px;overflow-wrap:anywhere}
+.practice button[aria-pressed=true],.practice button:hover {color:var(--bg-card);background:var(--text-primary)}
+.practice-run {padding:10px;border-bottom:1px solid var(--border);margin:0}
+
+.editor-workspace {background:radial-gradient(ellipse at top right, #189c8610, transparent 60%)}
+.editor-workspace > div {min-width:0}
+.practice-guide {
+  padding:16px 18px;border:1px solid var(--border);border-radius:16px;
+  background:linear-gradient(115deg,#009c8210,#4567c20c),var(--bg-card);
+  color:var(--text-primary);box-shadow:var(--shadow-subtle)
+}
+.practice-guide>div {display:flex;gap:12px;align-items:center;font-size:11px;color:var(--text-secondary)}
+.practice-guide b {margin-right:auto;text-transform:uppercase;letter-spacing:.08em;color:var(--accent-sage)}
+.practice-guide h2 {font-size:18px;letter-spacing:-.035em;font-weight:650;margin:9px 0 4px}
+.practice-guide p {font-size:13px;line-height:1.55;color:var(--text-secondary)}
+.practice-key {margin-top:12px}
+.practice-key span::before {content:'';display:inline-block;width:8px;height:8px;margin-right:5px;border-radius:3px;background:#3979df}
+.practice-key span:nth-child(2)::before {background:#e8920c}
+.practice-key span:nth-child(3)::before {background:#9363ed}
+@media(max-width:800px) {
+  .editor-workspace {flex-direction:column;overflow-y:auto !important;padding:10px !important;gap:12px}
+  .editor-workspace>div:first-child {flex:0 0 56vh !important;min-height:320px !important}
+  .editor-workspace>div:nth-child(2) {display:none !important}
+  .editor-workspace>div:last-child {flex:none !important;overflow:visible !important}
 }

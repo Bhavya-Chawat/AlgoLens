@@ -12,6 +12,9 @@ function request(port, { method = 'GET', path, cookie = '', body } = {}) {
   return new Promise((resolve, reject) => {
     const headers = { Host: 'localhost:3000', 'Content-Type': 'application/json' };
     if (cookie) headers.Cookie = cookie;
+    // Node's HTTP client needs explicit body framing for DELETE requests.
+    const payload = body === undefined ? undefined : JSON.stringify(body);
+    if (payload !== undefined) headers['Content-Length'] = Buffer.byteLength(payload);
     const req = http.request({ host: '127.0.0.1', port, method, path, headers }, (res) => {
       let data = '';
       res.on('data', (c) => (data += c));
@@ -21,8 +24,7 @@ function request(port, { method = 'GET', path, cookie = '', body } = {}) {
       });
     });
     req.on('error', reject);
-    if (body !== undefined) req.write(JSON.stringify(body));
-    req.end();
+    req.end(payload);
   });
 }
 

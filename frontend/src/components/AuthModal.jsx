@@ -67,8 +67,12 @@ export default function AuthModal({ initialMode = 'signin', forced = false }) {
         role="dialog"
         aria-modal="true"
         aria-label={signup ? 'Create account' : 'Sign in'}
-        style={{ width: 380, maxWidth: '100%', background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 14, boxShadow: '0 20px 50px rgba(0,0,0,0.3)', overflow: 'hidden' }}
+        style={{ width: 400, maxHeight: '92vh', overflowY: 'auto', maxWidth: '100%', background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 14, boxShadow: '0 20px 50px rgba(0,0,0,0.3)', overflowX: 'hidden' }}
       >
+        <header style={{ padding: '20px 22px 14px', color: 'var(--text-primary)', background: 'linear-gradient(110deg,#439f891a,#739bec12)' }}>
+          <strong style={{ fontSize: 19 }}>Your practice space</strong>
+          <p style={{ fontSize: 13, marginTop: 5 }}>Save code, revisit runs and track your weekly activity.</p>
+        </header>
         <div style={{ display: 'flex', alignItems: 'center', borderBottom: '1px solid var(--border)', paddingRight: 8 }}>
           {tab('signin', 'Sign in')}
           {canRegister && tab('signup', 'Create account')}
@@ -89,14 +93,14 @@ export default function AuthModal({ initialMode = 'signin', forced = false }) {
             Username
             <input
               style={field} value={username} onChange={(e) => setUsername(e.target.value)} autoFocus required
-              autoComplete="username" spellCheck={false} maxLength={30} placeholder="bhavya_01"
+              autoComplete="username" spellCheck={false} maxLength={30} placeholder="Username"
             />
           </label>
           <label style={{ fontSize: 12, color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: 5 }}>
             Password
             <input
               style={field} type="password" value={password} onChange={(e) => setPassword(e.target.value)} required
-              autoComplete={signup ? 'new-password' : 'current-password'} maxLength={200} placeholder={signup ? 'At least 8 characters' : ''}
+              minLength={signup ? 8 : undefined} autoComplete={signup ? 'new-password' : 'current-password'} maxLength={200} placeholder={signup ? 'At least 8 characters' : ''}
             />
           </label>
           {signup && (

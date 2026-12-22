@@ -17,6 +17,7 @@ const row = {
 export default function AccountMenu() {
   const { user, ready, openAuth, setHistoryOpen, signOut, setShare } = useAuth();
   const [open, setOpen] = useState(false);
+  const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const ref = useRef(null);
 
@@ -42,7 +43,7 @@ export default function AccountMenu() {
 
   const toggleShare = async (e) => {
     setSaving(true);
-    try { await setShare(e.target.checked); } catch { /* the box simply stays as it was */ } finally { setSaving(false); }
+    try { await setShare(e.target.checked); } catch (err) { setError(err.message); } finally { setSaving(false); }
   };
 
   return (
@@ -69,7 +70,7 @@ export default function AccountMenu() {
             Signed in as <b style={{ color: 'var(--text-primary)' }}>{user.username}</b>
           </div>
           <button role="menuitem" style={row} onClick={() => { setOpen(false); setHistoryOpen(true); }}>
-            <History size={14} /> My history
+            <History size={14} /> Dashboard & history
           </button>
           <label style={{ ...row, alignItems: 'flex-start', cursor: 'pointer', lineHeight: 1.45 }}>
             <input type="checkbox" checked={user.shareStats} disabled={saving} onChange={toggleShare} style={{ marginTop: 3 }} />
@@ -78,7 +79,8 @@ export default function AccountMenu() {
               <span style={{ display: 'block', fontSize: 11, color: 'var(--text-muted)' }}>Never your code. Only counts, and only once two people share.</span>
             </span>
           </label>
-          <button role="menuitem" style={{ ...row, borderTop: '1px solid var(--border)' }} onClick={() => { setOpen(false); signOut(); }}>
+          {error && <div role="alert" style={{ padding: 10 }}>{error}</div>}
+          <button role="menuitem" style={{ ...row, borderTop: '1px solid var(--border)' }} disabled={saving} onClick={async () => { setSaving(true); try { await signOut(); setOpen(false); } catch (err) { setError(err.message); } finally { setSaving(false); } }}>
             <LogOut size={14} /> Sign out
           </button>
         </div>
