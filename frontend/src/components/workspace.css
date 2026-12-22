@@ -1,0 +1,58 @@
+.workspace-nav, .workspace-brand, .workspace-actions, .workspace-link, .editor-tools, .editor-tools button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.workspace-nav {
+  position: relative;
+  z-index: 50;
+  flex: none;
+  height: var(--topbar-height);
+  padding: 0 clamp(10px, 2vw, 28px);
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border);
+}
+.workspace-brand {
+  padding-right: 15px;
+  margin-right: 4px;
+  border-right: 1px solid var(--border);
+  font-size: 17px;
+  font-weight: 750;
+  letter-spacing: -.04em;
+  color: var(--text-primary);
+}
+.workspace-brand svg { color: var(--accent-sage); }
+.workspace-actions { margin-left: auto; }
+.workspace-link, .editor-tools button, .editor-tools select {
+  min-height: 34px;
+  font: 600 13px var(--font-sans);
+  border-radius: 9px;
+  padding: 0 12px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.workspace-link:hover, .editor-tools button:hover { background: var(--bg-canvas);color: var(--text-primary); }
+.workspace-nav #theme-toggle { padding: 0 9px; }
+.editor-tools { width: 100%; flex-wrap: wrap; gap: 6px; }
+.editor-tools select { margin-right:auto; background:var(--bg-canvas);color:var(--text-primary); }
+.editor-tools #debug-visually-btn { background:var(--accent-sage);color:white; }
+.dark .editor-tools #debug-visually-btn { color:#082e26; }
+.editor-tools #debug-visually-btn:hover { background:var(--accent-sage-hover); }
+.editor-tools :disabled { cursor:wait;opacity:.7; }
+@media (max-width: 760px) {
+  .workspace-nav .dashboard-link { display:none; }
+}
+@media (max-width: 610px) {
+  .workspace-brand span, .workspace-link span { display:none; }
+  .workspace-brand { padding-right:6px;margin:0; }
+  .workspace-nav, .workspace-actions { gap:4px; }
+  .workspace-link { padding:0 6px; }
+  .editor-tools select, .editor-tools button { padding:0 8px; gap:4px; }
+}
+@media (min-width: 371px) {
+  .workspace-nav #examples-menu .hide-on-tablet { display:inline !important; }
+}
+@media (max-width: 370px) {
+  .workspace-nav #examples-menu .hide-on-tablet, .editor-tools button svg { display:none !important; }
+}

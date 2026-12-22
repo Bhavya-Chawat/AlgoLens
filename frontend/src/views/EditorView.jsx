@@ -1,5 +1,7 @@
+import EditorToolbar from '../components/EditorToolbar';
+import { EXAMPLES, levelFor } from '../constants/examples/index.js';
 import React, { useState, useCallback, useEffect } from 'react';
-import { Play, AlertCircle, X } from 'lucide-react';
+import { AlertCircle, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import { apiJson } from '../api/client';
@@ -527,75 +529,6 @@ function ErrorBanner({ message, onDismiss }) {
 }
 
 // ============================================================
-// HERO DEBUG BUTTON
-// ============================================================
-function HeroDebugButton({ onRun, engineStatus, engineMessage }) {
-  const busy = engineStatus === 'loading' || engineStatus === 'executing';
-
-  const label = engineStatus === 'loading'
-    ? (engineMessage?.slice(0, 34) || 'Initialising runtime…')
-    : engineStatus === 'executing'
-    ? 'Executing…'
-    : 'Visualise';
-
-  return (
-    <button
-      id="hero-debug-btn"
-      onClick={onRun}
-      disabled={busy}
-      style={{
-        width: '100%',
-        display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-        padding: '14px 0',
-        background: busy ? 'var(--accent-sage-hover)' : 'var(--accent-sage)',
-        border: 'none', borderRadius: 'var(--radius-lg)',
-        color: '#fff',
-        fontSize: 14, fontWeight: 600,
-        fontFamily: 'var(--font-sans)',
-        cursor: busy ? 'not-allowed' : 'pointer',
-        letterSpacing: '0.01em',
-        transition: 'all var(--motion-standard)',
-        boxShadow: busy ? 'none' : '0 4px 16px rgba(143, 175, 157, 0.35)',
-      }}
-      onMouseEnter={(e) => {
-        if (!busy) {
-          e.currentTarget.style.background = 'var(--accent-sage-hover)';
-          e.currentTarget.style.boxShadow = '0 6px 20px rgba(143, 175, 157, 0.5)';
-          e.currentTarget.style.transform = 'translateY(-1px)';
-        }
-      }}
-      onMouseLeave={(e) => {
-        if (!busy) {
-          e.currentTarget.style.background = 'var(--accent-sage)';
-          e.currentTarget.style.boxShadow = '0 4px 16px rgba(143, 175, 157, 0.35)';
-          e.currentTarget.style.transform = 'translateY(0)';
-        }
-      }}
-      onMouseDown={(e) => { if (!busy) e.currentTarget.style.transform = 'scale(0.98)'; }}
-      onMouseUp={(e) => { if (!busy) e.currentTarget.style.transform = 'translateY(-1px)'; }}
-    >
-      {busy ? (
-        <>
-          <span style={{
-            width: 14, height: 14, borderRadius: '50%',
-            border: '2.5px solid rgba(255,255,255,0.35)',
-            borderTopColor: '#fff',
-            animation: 'spin 600ms linear infinite',
-            display: 'inline-block', flexShrink: 0,
-          }} />
-          {label}
-        </>
-      ) : (
-        <>
-          <Play size={14} fill="currentColor" />
-          {label}
-        </>
-      )}
-    </button>
-  );
-}
-
-// ============================================================
 // CONSOLE OUTPUT PANEL
 // ============================================================
 function ConsoleOutput({ result, error, onClose }) {
@@ -650,11 +583,25 @@ function consoleText(built) {
   return parts.join('\n');
 }
 
+function PracticeGuide({ example, language }) {
+  const runtime = { python: 'Python / browser', javascript: 'JavaScript / browser', java: 'Java / Docker', cpp: 'C++ / Docker' };
+  return (
+    <aside className="practice-guide">
+      <div><b>{example ? levelFor(example) : 'Quick start'}</b><span>{runtime[language]}</span></div>
+      <h2>{example?.title || 'Explore a real execution'}</h2>
+      <p>{example?.blurb || 'Paste a function and set its arguments, or choose a DSA example. Use Visualise to follow each line and inspect the stack.'}</p>
+      <div className="practice-key"><span>Read</span><span>Write</span><span>Pointer</span></div>
+    </aside>
+  );
+}
+
 export default function EditorView() {
   const { state, update, traceEngine } = useApp();
   const { user } = useAuth();
   const { run, inspect, engineStatus, engineMessage, error: engineError } = traceEngine;
 
+  const example = React.useMemo(() => state.code && EXAMPLES.find(e => e[state.language]?.code === state.code),
+    [state.code, state.language]);
   const [runError, setRunError] = useState(null);
   const [runOutput, setRunOutput] = useState(null);
 
@@ -680,7 +627,8 @@ export default function EditorView() {
   }, [state.code, state.language, inspect, update]);
 
   const handleExecute = useCallback(async (visualise) => {
-    if (engineStatus === 'loading' || engineStatus === 'executing') return;
+    // An example can be selected during runtime startup. run() awaits preparation.
+    if (state.isRunning || engineStatus === 'executing') return;
     setRunError(null);
     setRunOutput(null);
     update({ isRunning: true, globalLoading: visualise, globalLoadingText: 'Running your code…' });
@@ -702,7 +650,7 @@ export default function EditorView() {
           language: state.language,
           code,
           problemKey: state.editorMode === 'leetcode' ? state.leetcodeProblem?.slug ?? null : null,
-          title: state.editorMode === 'leetcode' ? state.leetcodeProblem?.title ?? null : null,
+          title: state.editorMode === 'leetcode' ? state.leetcodeProblem?.title ?? null : example?.title ?? null,
           steps: built.frames.length,
           truncated: Boolean(built.truncated),
           errorType: built.error?.type ?? null,
@@ -722,6 +670,7 @@ export default function EditorView() {
         globalLoading: false,
         view: 'visualizer',
         executionTrace: built.frames,
+        isPlaying: false, diffMode: false,
         currentFrame: 0,
         detectedBugs: built.bugs,
         lastExecutedCode: code,
@@ -730,12 +679,12 @@ export default function EditorView() {
         traceMeta: built.meta,
         lastRunId: null,
       });
-      if (saved) saved.then((r) => { if (r) update({ lastRunId: r.runId }); });
+      if (saved) saved.then((r) => { if (r) update(prev => prev.executionTrace === built.frames ? { lastRunId: r.runId } : {}); });
     } catch (err) {
       setRunError(err.message || 'Execution failed.');
       update({ isRunning: false, globalLoading: false });
     }
-  }, [engineStatus, run, state, update, user]);
+  }, [engineStatus, run, state, update, user, example]);
   // Resizing Logic
   const [leftWidth, setLeftWidth] = React.useState(65);
 
@@ -770,10 +719,10 @@ export default function EditorView() {
       display: 'flex', flexDirection: 'column',
       height: '100%', background: 'var(--bg-page)',
     }}>
-      <TopBar onRun={() => handleExecute(false)} onVisualise={() => handleExecute(true)} />
+      <TopBar onVisualise={() => handleExecute(true)} />
 
       {/* Main body */}
-      <div style={{
+      <div className="editor-workspace" style={{
         flex: 1, minHeight: 0,
         display: 'flex',
         padding: 20,
@@ -784,7 +733,7 @@ export default function EditorView() {
           flex: `0 0 calc(${leftWidth}% - 10px)`, display: 'flex', flexDirection: 'column',
           gap: 12, minHeight: 0,
         }}>
-          <CodeEditor mode="edit" style={{ flex: 1 }} />
+          <CodeEditor toolbar={<EditorToolbar onExecute={handleExecute} />} mode="edit" style={{ flex: 1 }} />
 
           {/* Console output panel */}
           <ConsoleOutput
@@ -830,13 +779,9 @@ export default function EditorView() {
           display: 'flex', flexDirection: 'column',
           gap: 14, overflowY: 'auto',
         }}>
+          {state.editorMode === 'custom' && <PracticeGuide example={example} language={state.language} />}
           <TestPanel />
           {state.editorMode === 'leetcode' && state.leetcodeProblem && <SessionCard />}
-          <HeroDebugButton
-            onRun={() => handleExecute(true)}
-            engineStatus={engineStatus}
-            engineMessage={engineMessage}
-          />
         </div>
       </div>
     </div>

@@ -7,7 +7,7 @@ import CodeView from './CodeView';
  *   mode 'edit'     the user's editable code (first screen)
  *   mode 'readonly' the code that was executed, with the running line highlighted
  */
-export default function CodeEditor({ mode = 'edit', activeLineIndex = -1, code, bugLines = [], style = {} }) {
+export default function CodeEditor({ mode = 'edit', activeLineIndex = -1, code, toolbar, bugLines = [], style = {} }) {
   const { state, update } = useApp();
   const placeholders = state.editorMode === 'leetcode' ? PLACEHOLDER_CODE : CUSTOM_PLACEHOLDER_CODE;
   const value = code ?? state.code ?? '';
@@ -20,18 +20,13 @@ export default function CodeEditor({ mode = 'edit', activeLineIndex = -1, code, 
       ...style,
     }}>
       <div style={{
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '7px 14px',
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 10px',
         borderBottom: '1px solid var(--border)', flexShrink: 0, background: 'var(--bg-card)',
       }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-          {['#FF5F57', '#FEBC2E', '#28C840'].map((c) => (
-            <span key={c} style={{ width: 11, height: 11, borderRadius: '50%', background: c, opacity: 0.8 }} />
-          ))}
-        </div>
-        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-muted)' }}>
+        {toolbar || <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-muted)' }}>
           solution{LANGUAGE_EXT[state.language]}
           {readOnly && <span style={{ marginLeft: 8, opacity: 0.6, fontSize: 10 }}>read-only</span>}
-        </span>
+        </span>}
       </div>
 
       <div id="code-editor" style={{ flex: 1, minHeight: 0, position: 'relative' }}>
