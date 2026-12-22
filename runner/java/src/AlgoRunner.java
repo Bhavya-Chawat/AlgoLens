@@ -137,6 +137,7 @@ public final class AlgoRunner {
     private ClassType serClass;
     private Method encMethod;
     private Method encAllMethod;
+    private StepRequest lineStep;
     private ArrayType objectArray;
 
     private static final class Frame {
@@ -485,6 +486,7 @@ public final class AlgoRunner {
         for (String pattern : EXCLUDED) step.addClassExclusionFilter(pattern);
         step.setSuspendPolicy(EventRequest.SUSPEND_EVENT_THREAD);
         step.enable();
+        lineStep = step;
         live.add(step);
 
         var entry = erm.createMethodEntryRequest();
@@ -789,7 +791,7 @@ public final class AlgoRunner {
                 List<Value> objects = new ArrayList<>();
                 for (int index : pending) objects.add(values.get(index));
                 array.setValues(objects);
-                Value r = serClass.invokeMethod(t, encAllMethod, Collections.singletonList(array), ObjectReference.INVOKE_SINGLE_THREADED);
+                Value r = callSerializer(t, encAllMethod, array);
                 String[] parts = ((StringReference) r).value().split("\u0001", -1);
                 for (int n = 0; n < pending.size(); n++) out[pending.get(n)] = parts[n];
             } catch (VMDisconnectedException e) {
@@ -912,7 +914,14 @@ public final class AlgoRunner {
     /** Calls a static method of AlgoSer inside the traced VM (all requests that could fire inside it are class-filtered). */
     private Value callSerializer(ThreadReference t, Method method, ObjectReference arg) throws Exception {
         ensureSerializer();
-        return serClass.invokeMethod(t, method, Collections.singletonList(arg), ObjectReference.INVOKE_SINGLE_THREADED);
+        // JDK 25 can abort in JDWP when it tries to step through an injected serializer call.
+        boolean pause = Runtime.version().feature() >= 25 && lineStep != null && live.contains(lineStep) && lineStep.isEnabled();
+        if (pause) lineStep.disable();
+        try {
+            return serClass.invokeMethod(t, method, Collections.singletonList(arg), ObjectReference.INVOKE_SINGLE_THREADED);
+        } finally {
+            if (pause) lineStep.enable();
+        }
     }
 
     private String invokeEnc(ObjectReference o, ThreadReference t) {
